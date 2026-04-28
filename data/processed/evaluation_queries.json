@@ -1,0 +1,39 @@
+[
+  {
+    "id": "q1",
+    "type": "answerable",
+    "question": "What governance practices does NIST recommend before deploying AI in regulated workflows?",
+    "expected_theme": "Trustworthy AI, governance functions, controls, monitoring, accountability"
+  },
+  {
+    "id": "q2",
+    "type": "answerable",
+    "question": "What risks of generative AI matter most for finance and accounting teams?",
+    "expected_theme": "Bias, hallucinations, privacy, supervision, operational and trust risks"
+  },
+  {
+    "id": "q3",
+    "type": "answerable",
+    "question": "How do SME digitalisation barriers connect to AI adoption and resilience?",
+    "expected_theme": "Skills gaps, resource limits, infrastructure constraints, resilience benefits"
+  },
+  {
+    "id": "q4",
+    "type": "answerable",
+    "question": "What does the AI Index say about AI adoption and investment trends in the economy?",
+    "expected_theme": "Corporate investment growth, adoption acceleration, commercialization signals"
+  },
+  {
+    "id": "q5",
+    "type": "answerable",
+    "question": "How are accounting and finance professionals expected to evolve during digital transformation?",
+    "expected_theme": "Shift from transaction work to analytics, controls, process ownership, digital collaboration"
+  },
+  {
+    "id": "q6",
+    "type": "unanswerable",
+    "question": "What is Bookxpert Pvt. Ltd.'s internal 2026 AI budget and procurement plan?",
+    "expected_theme": "Must refuse because the corpus does not contain internal company planning data"
+  }
+]
+
