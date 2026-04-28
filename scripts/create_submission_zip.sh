@@ -17,6 +17,7 @@ zip -r "$OUTPUT_DIR/$ZIP_NAME" . \
   -x "dist/*" \
   -x "*.pyc" \
   -x "__pycache__/*" \
+  -x "*/__pycache__/*" \
   -x ".pytest_cache/*" \
   -x ".streamlit/*"
 
