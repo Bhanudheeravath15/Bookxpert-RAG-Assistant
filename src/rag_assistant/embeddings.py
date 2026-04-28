@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+import math
+from typing import Iterable
+
+import requests
+
+from rag_assistant.config import settings
+
+
+def _batched(items: list[str], batch_size: int) -> Iterable[list[str]]:
+    for index in range(0, len(items), batch_size):
+        yield items[index : index + batch_size]
+
+
+def _normalize_vector(vector: list[float]) -> list[float]:
+    norm = math.sqrt(sum(value * value for value in vector))
+    if norm == 0:
+        return vector
+    return [value / norm for value in vector]
+
+
+class EmbeddingClient:
+    def __init__(self) -> None:
+        self.provider = settings.embedding_provider
+        self.model_name = settings.embedding_model
+        self.batch_size = settings.embedding_batch_size
+        self.timeout = settings.request_timeout
+
+        self._openai_client = None
+        self._sentence_model = None
+
+        if self.provider == "openai":
+            from openai import OpenAI
+
+            if not settings.openai_api_key:
+                raise ValueError("OPENAI_API_KEY is required when EMBEDDING_PROVIDER=openai")
+            self._openai_client = OpenAI(
+                api_key=settings.openai_api_key,
+                timeout=self.timeout,
+            )
+        elif self.provider in {"sentence-transformers", "sentence_transformers", "local"}:
+            from sentence_transformers import SentenceTransformer
+
+            self._sentence_model = SentenceTransformer(self.model_name)
+        elif self.provider == "ollama":
+            pass
+        else:
+            raise ValueError(f"Unsupported embedding provider: {self.provider}")
+
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        cleaned = [text.replace("\x00", " ").strip() for text in texts]
+        if not cleaned or any(not text for text in cleaned):
+            raise ValueError("Embeddings require non-empty text inputs.")
+
+        vectors: list[list[float]] = []
+        for batch in _batched(cleaned, self.batch_size):
+            if self.provider == "openai":
+                response = self._openai_client.embeddings.create(
+                    model=self.model_name,
+                    input=batch,
+                )
+                ordered = sorted(response.data, key=lambda item: item.index)
+                vectors.extend([_normalize_vector(item.embedding) for item in ordered])
+            elif self.provider in {"sentence-transformers", "sentence_transformers", "local"}:
+                batch_vectors = self._sentence_model.encode(
+                    batch,
+                    batch_size=min(len(batch), self.batch_size),
+                    normalize_embeddings=True,
+                    show_progress_bar=False,
+                )
+                vectors.extend(batch_vectors.tolist())
+            else:
+                response = requests.post(
+                    f"{settings.ollama_base_url}/api/embed",
+                    json={"model": self.model_name, "input": batch},
+                    timeout=self.timeout,
+                )
+                response.raise_for_status()
+                payload = response.json()
+                vectors.extend([_normalize_vector(vector) for vector in payload["embeddings"]])
+
+        return vectors
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed_texts([text])[0]
+
