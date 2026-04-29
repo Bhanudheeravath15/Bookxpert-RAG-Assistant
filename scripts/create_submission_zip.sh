@@ -13,6 +13,11 @@ cd "$ROOT_DIR"
 zip -r "$OUTPUT_DIR/$ZIP_NAME" . \
   -x ".git/*" \
   -x ".venv/*" \
+  -x ".env" \
+  -x ".~lock.*#" \
+  -x "AI Intern - RAG_Assignment_DocumentQA_Bot.docx" \
+  -x "Claude.md" \
+  -x "deep-research-report.md" \
   -x "data/chroma/*" \
   -x "dist/*" \
   -x "*.pyc" \

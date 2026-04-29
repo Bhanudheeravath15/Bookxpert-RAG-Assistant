@@ -9,6 +9,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 from rag_assistant.pipeline import RAGPipeline
 
 
+def _format_chunk_text(text: str) -> str:
+    return text.strip() if text.strip() else "[empty chunk]"
+
+
 def _print_result(result) -> None:
     print("\nAssistant>\n")
     print(result.answer)
@@ -22,6 +26,8 @@ def _print_result(result) -> None:
         print("\nRetrieved chunks:")
         for index, hit in enumerate(result.retrieved_chunks, start=1):
             print(f"{index}. {hit.citation} | distance={hit.distance:.4f}")
+            print(_format_chunk_text(hit.text))
+            print("")
 
 
 def interactive_loop() -> None:

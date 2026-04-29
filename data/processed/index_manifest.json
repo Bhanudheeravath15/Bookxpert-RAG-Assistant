@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-04-29T06:14:47.263758+00:00",
+  "generated_at": "2026-04-29T06:20:07.172379+00:00",
   "collection_name": "bookxpert_rag",
   "embedding_provider": "onnx",
   "embedding_model": "all-MiniLM-L6-v2",
