@@ -32,6 +32,7 @@ This repository satisfies the required workflow for the assessment:
 - Strict grounded prompting with citation post-processing
 - Explicit refusal for unsupported questions
 - Interactive CLI and Streamlit UI
+- Streamlit sidebar option for session-only OpenAI or Groq API keys
 - Index manifest with file hashes and chunk counts
 - Free local testing path using ONNX embeddings plus Groq generation
 
@@ -314,6 +315,8 @@ python3 cli.py "What risks of generative AI matter most for finance and accounti
 streamlit run app.py
 ```
 
+The Streamlit sidebar includes a `Provider Setup` section where you can paste an OpenAI or Groq API key for the current session without editing `.env`. Those sidebar keys are not written to disk.
+
 ## Environment Variables
 
 | Variable | Required | Purpose |
@@ -338,6 +341,8 @@ streamlit run app.py
 | `STRICT_GROUNDING` | Optional | Reject uncited answers when `true` |
 | `REBUILD_INDEX` | Optional | Rebuild collection by default when `true` |
 | `LOG_LEVEL` | Optional | Logging level |
+
+The Streamlit UI can temporarily override `OPENAI_API_KEY` or `GROQ_API_KEY` for the current browser session. That override is only in memory and is not persisted back into `.env`.
 
 ## Example Queries
 
