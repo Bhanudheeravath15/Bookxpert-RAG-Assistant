@@ -5,9 +5,12 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
+from openai import OpenAI
+
 from rag_assistant.config import SUPPORTED_EXTENSIONS, settings
 from rag_assistant.embeddings import EmbeddingClient
 from rag_assistant.loaders import load_documents
+from rag_assistant.prompts import SYSTEM_PROMPT
 
 
 def main() -> int:
@@ -34,18 +37,49 @@ def main() -> int:
     print(f"- Generation model: {settings.generation_model}")
     print("")
 
-    if settings.embedding_provider == "openai":
-        print("Checking OpenAI embedding access with a tiny request...")
+    print("Checking embedding provider with a tiny request...")
+    try:
+        client = EmbeddingClient()
+        vectors = client.embed_texts(["health check"])
+        print(f"Embedding check: OK ({len(vectors)} vector batch)")
+    except Exception as exc:
+        print("Embedding check: FAILED")
+        print(str(exc))
+        return 1
+
+    print("")
+
+    if settings.generation_provider in {"openai", "groq"}:
+        print(f"Checking {settings.generation_provider} generation access with a tiny request...")
         try:
-            client = EmbeddingClient()
-            client.embed_texts(["health check"])
-            print("OpenAI embedding check: OK")
+            if settings.generation_provider == "openai":
+                client = OpenAI(
+                    api_key=settings.openai_api_key,
+                    timeout=settings.request_timeout,
+                )
+            else:
+                client = OpenAI(
+                    api_key=settings.groq_api_key,
+                    base_url=settings.groq_base_url,
+                    timeout=settings.request_timeout,
+                )
+
+            response = client.chat.completions.create(
+                model=settings.generation_model,
+                temperature=0,
+                messages=[
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": "Reply with the word READY."},
+                ],
+            )
+            content = (response.choices[0].message.content or "").strip()
+            print(f"Generation check: OK ({content[:80]})")
         except Exception as exc:
-            print(f"OpenAI embedding check: FAILED")
+            print("Generation check: FAILED")
             print(str(exc))
             return 1
     else:
-        print("Skipping OpenAI embedding check because EMBEDDING_PROVIDER is not openai.")
+        print("Skipping hosted generation check because GENERATION_PROVIDER is not openai or groq.")
 
     print("")
     print("Preflight passed.")

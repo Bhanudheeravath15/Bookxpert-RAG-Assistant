@@ -56,6 +56,8 @@ class Settings:
     log_level: str = _env("LOG_LEVEL", "INFO").upper()
 
     openai_api_key: str = _env("OPENAI_API_KEY", "")
+    groq_api_key: str = _env("GROQ_API_KEY", "")
+    groq_base_url: str = _env("GROQ_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
     ollama_base_url: str = _env("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
 
     def ensure_directories(self) -> None:
@@ -69,4 +71,3 @@ NO_ANSWER_TEXT = "I don't have enough information in the provided documents to a
 
 settings = Settings()
 settings.ensure_directories()
-

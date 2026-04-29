@@ -6,7 +6,7 @@ from typing import Any
 import requests
 
 from rag_assistant.config import NO_ANSWER_TEXT, settings
-from rag_assistant.embeddings import EmbeddingClient, _format_openai_error
+from rag_assistant.embeddings import EmbeddingClient, _format_provider_error
 from rag_assistant.models import AnswerResult, RetrievedChunk
 from rag_assistant.prompts import SYSTEM_PROMPT, USER_PROMPT_TEMPLATE
 from rag_assistant.store import VectorStore
@@ -41,16 +41,25 @@ class RAGPipeline:
         self.store = VectorStore()
         self.collection = self.store.get_collection()
 
-        self._openai_client = None
-        if settings.generation_provider == "openai":
+        self._chat_client = None
+        if settings.generation_provider in {"openai", "groq"}:
             from openai import OpenAI
 
-            if not settings.openai_api_key:
-                raise ValueError("OPENAI_API_KEY is required when GENERATION_PROVIDER=openai")
-            self._openai_client = OpenAI(
-                api_key=settings.openai_api_key,
-                timeout=settings.request_timeout,
-            )
+            if settings.generation_provider == "openai":
+                if not settings.openai_api_key:
+                    raise ValueError("OPENAI_API_KEY is required when GENERATION_PROVIDER=openai")
+                self._chat_client = OpenAI(
+                    api_key=settings.openai_api_key,
+                    timeout=settings.request_timeout,
+                )
+            else:
+                if not settings.groq_api_key:
+                    raise ValueError("GROQ_API_KEY is required when GENERATION_PROVIDER=groq")
+                self._chat_client = OpenAI(
+                    api_key=settings.groq_api_key,
+                    base_url=settings.groq_base_url,
+                    timeout=settings.request_timeout,
+                )
 
     def _raw_search(self, question: str) -> list[RetrievedChunk]:
         query_embedding = self.embedder.embed_query(question)
@@ -93,16 +102,21 @@ class RAGPipeline:
 
         return "\n\n".join(snippets), citation_map
 
-    def _generate_openai(self, prompt: str) -> str:
+    def _generate_hosted_chat(self, prompt: str) -> str:
         try:
-            response = self._openai_client.responses.create(
+            response = self._chat_client.chat.completions.create(
                 model=settings.generation_model,
-                instructions=SYSTEM_PROMPT,
-                input=prompt,
+                temperature=0,
+                messages=[
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": prompt},
+                ],
             )
         except Exception as exc:
-            raise _format_openai_error(exc, "generation") from exc
-        return response.output_text.strip()
+            label = "OpenAI" if settings.generation_provider == "openai" else "Groq"
+            raise _format_provider_error(exc, label, "generation") from exc
+        content = response.choices[0].message.content
+        return (content or "").strip()
 
     def _generate_ollama(self, prompt: str) -> str:
         response = requests.post(
@@ -122,8 +136,8 @@ class RAGPipeline:
         return response.json()["message"]["content"].strip()
 
     def _generate(self, prompt: str) -> str:
-        if settings.generation_provider == "openai":
-            return self._generate_openai(prompt)
+        if settings.generation_provider in {"openai", "groq"}:
+            return self._generate_hosted_chat(prompt)
         if settings.generation_provider == "ollama":
             return self._generate_ollama(prompt)
         raise ValueError(f"Unsupported generation provider: {settings.generation_provider}")

@@ -4,35 +4,34 @@ import math
 from typing import Iterable
 
 import requests
+from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
 
 from rag_assistant.config import settings
 
 
-def _format_openai_error(exc: Exception, provider_role: str) -> RuntimeError:
+def _format_provider_error(exc: Exception, service_label: str, provider_role: str) -> RuntimeError:
     message = str(exc)
     lowered = message.lower()
 
     if "insufficient_quota" in lowered or "exceeded your current quota" in lowered:
         return RuntimeError(
-            f"OpenAI {provider_role} request failed because the API key has no usable quota. "
-            "Add billing/credits to the OpenAI project tied to this key, or switch to a local "
-            "provider such as Ollama. For offline embeddings, you can also install "
-            "`requirements-optional.txt` and set EMBEDDING_PROVIDER=sentence-transformers."
+            f"{service_label} {provider_role} request failed because the API key has no usable quota. "
+            f"Add billing/credits to the {service_label} project tied to this key, or switch providers."
         )
 
     if "429" in lowered or "rate limit" in lowered:
         return RuntimeError(
-            f"OpenAI {provider_role} request was rate-limited. Wait a bit and retry, or lower "
+            f"{service_label} {provider_role} request was rate-limited. Wait a bit and retry, or lower "
             "the request volume."
         )
 
     if "401" in lowered or "invalid api key" in lowered or "authentication" in lowered:
         return RuntimeError(
-            f"OpenAI {provider_role} request failed due to authentication. Re-check OPENAI_API_KEY "
-            "in your `.env` file."
+            f"{service_label} {provider_role} request failed due to authentication. Re-check the API key "
+            "for that provider in your `.env` file."
         )
 
-    return RuntimeError(f"OpenAI {provider_role} request failed: {exc}")
+    return RuntimeError(f"{service_label} {provider_role} request failed: {exc}")
 
 
 def _batched(items: list[str], batch_size: int) -> Iterable[list[str]]:
@@ -56,6 +55,7 @@ class EmbeddingClient:
 
         self._openai_client = None
         self._sentence_model = None
+        self._onnx_embedder = None
 
         if self.provider == "openai":
             from openai import OpenAI
@@ -66,8 +66,17 @@ class EmbeddingClient:
                 api_key=settings.openai_api_key,
                 timeout=self.timeout,
             )
+        elif self.provider in {"onnx", "chroma-onnx", "chroma_onnx"}:
+            self._onnx_embedder = ONNXMiniLM_L6_V2()
         elif self.provider in {"sentence-transformers", "sentence_transformers", "local"}:
-            from sentence_transformers import SentenceTransformer
+            try:
+                from sentence_transformers import SentenceTransformer
+            except ModuleNotFoundError as exc:
+                raise RuntimeError(
+                    "EMBEDDING_PROVIDER=sentence-transformers requires the optional dependency. "
+                    "Run `pip install -r requirements-optional.txt`, or switch to "
+                    "EMBEDDING_PROVIDER=onnx for the built-in local ONNX path."
+                ) from exc
 
             self._sentence_model = SentenceTransformer(self.model_name)
         elif self.provider == "ollama":
@@ -89,9 +98,11 @@ class EmbeddingClient:
                         input=batch,
                     )
                 except Exception as exc:
-                    raise _format_openai_error(exc, "embedding") from exc
+                    raise _format_provider_error(exc, "OpenAI", "embedding") from exc
                 ordered = sorted(response.data, key=lambda item: item.index)
                 vectors.extend([_normalize_vector(item.embedding) for item in ordered])
+            elif self.provider in {"onnx", "chroma-onnx", "chroma_onnx"}:
+                vectors.extend(self._onnx_embedder(batch))
             elif self.provider in {"sentence-transformers", "sentence_transformers", "local"}:
                 batch_vectors = self._sentence_model.encode(
                     batch,

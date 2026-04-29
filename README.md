@@ -15,6 +15,8 @@ This project is designed to feel like a compact internal research assistant for 
 | Vector Database | ChromaDB | 1.2.2 |
 | Hosted Embeddings | OpenAI `text-embedding-3-small` | API model |
 | Hosted Generation | OpenAI `gpt-4o-mini` | API model |
+| Hosted Generation Alternative | Groq OpenAI-compatible API | optional |
+| Local Embeddings For Free Testing | Chroma ONNX MiniLM | built-in |
 | Local Embedding Fallback | sentence-transformers | 5.1.1 optional |
 | Local Generation Fallback | Ollama HTTP API | optional |
 | Web UI | Streamlit | 1.50.0 |
@@ -64,8 +66,10 @@ I chose `text-embedding-3-small` because it is inexpensive, strong for semantic 
 
 The implementation also includes optional fallbacks:
 
+- Local ONNX embeddings via Chroma for free testing without OpenAI billing
 - Embeddings via `sentence-transformers` for offline experimentation after installing `requirements-optional.txt`
 - Generation or embeddings via Ollama for fully local runs
+- Generation via Groq using its OpenAI-compatible API endpoint
 
 ## Project Structure
 
@@ -122,7 +126,27 @@ pip install -r requirements-optional.txt
 cp .env.example .env
 ```
 
-Then edit `.env` and set `OPENAI_API_KEY`.
+Then edit `.env` and set the key(s) for the provider you want to use.
+
+For free Groq-based testing, use:
+
+```bash
+GROQ_API_KEY=your_groq_key_here
+EMBEDDING_PROVIDER=onnx
+EMBEDDING_MODEL=all-MiniLM-L6-v2
+GENERATION_PROVIDER=groq
+GENERATION_MODEL=llama-3.1-8b-instant
+```
+
+For the original OpenAI path, use:
+
+```bash
+OPENAI_API_KEY=your_openai_key_here
+EMBEDDING_PROVIDER=openai
+EMBEDDING_MODEL=text-embedding-3-small
+GENERATION_PROVIDER=openai
+GENERATION_MODEL=gpt-4o-mini
+```
 
 ### 5. Add or verify source documents
 
@@ -157,10 +181,12 @@ streamlit run app.py
 | Variable | Required | Description |
 |---|---|---|
 | `OPENAI_API_KEY` | Yes for default setup | API key for hosted embeddings and generation |
+| `GROQ_API_KEY` | Yes for Groq testing | API key for Groq generation |
+| `GROQ_BASE_URL` | No | Groq OpenAI-compatible base URL |
 | `OLLAMA_BASE_URL` | No | Base URL for local Ollama server |
-| `EMBEDDING_PROVIDER` | No | `openai`, `sentence-transformers`, or `ollama` |
+| `EMBEDDING_PROVIDER` | No | `openai`, `onnx`, `sentence-transformers`, or `ollama` |
 | `EMBEDDING_MODEL` | No | Embedding model name |
-| `GENERATION_PROVIDER` | No | `openai` or `ollama` |
+| `GENERATION_PROVIDER` | No | `openai`, `groq`, or `ollama` |
 | `GENERATION_MODEL` | No | Generation model name |
 | `CHUNK_SIZE` | No | Chunk size in characters |
 | `CHUNK_OVERLAP` | No | Overlap between chunks |
@@ -204,6 +230,19 @@ Default retrieval and grounding settings:
 - `CHUNK_OVERLAP = 150`
 
 The project includes a six-query manual evaluation set in `data/processed/evaluation_queries.json` covering five answerable questions and one intentionally unanswerable question.
+
+### Recommended Groq Testing Configuration
+
+If you want to avoid OpenAI billing while testing:
+
+```bash
+EMBEDDING_PROVIDER=onnx
+EMBEDDING_MODEL=all-MiniLM-L6-v2
+GENERATION_PROVIDER=groq
+GENERATION_MODEL=llama-3.1-8b-instant
+```
+
+This uses local ONNX embeddings and Groq for answer generation.
 
 ## Known Limitations
 
