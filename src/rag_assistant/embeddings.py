@@ -8,6 +8,33 @@ import requests
 from rag_assistant.config import settings
 
 
+def _format_openai_error(exc: Exception, provider_role: str) -> RuntimeError:
+    message = str(exc)
+    lowered = message.lower()
+
+    if "insufficient_quota" in lowered or "exceeded your current quota" in lowered:
+        return RuntimeError(
+            f"OpenAI {provider_role} request failed because the API key has no usable quota. "
+            "Add billing/credits to the OpenAI project tied to this key, or switch to a local "
+            "provider such as Ollama. For offline embeddings, you can also install "
+            "`requirements-optional.txt` and set EMBEDDING_PROVIDER=sentence-transformers."
+        )
+
+    if "429" in lowered or "rate limit" in lowered:
+        return RuntimeError(
+            f"OpenAI {provider_role} request was rate-limited. Wait a bit and retry, or lower "
+            "the request volume."
+        )
+
+    if "401" in lowered or "invalid api key" in lowered or "authentication" in lowered:
+        return RuntimeError(
+            f"OpenAI {provider_role} request failed due to authentication. Re-check OPENAI_API_KEY "
+            "in your `.env` file."
+        )
+
+    return RuntimeError(f"OpenAI {provider_role} request failed: {exc}")
+
+
 def _batched(items: list[str], batch_size: int) -> Iterable[list[str]]:
     for index in range(0, len(items), batch_size):
         yield items[index : index + batch_size]
@@ -56,10 +83,13 @@ class EmbeddingClient:
         vectors: list[list[float]] = []
         for batch in _batched(cleaned, self.batch_size):
             if self.provider == "openai":
-                response = self._openai_client.embeddings.create(
-                    model=self.model_name,
-                    input=batch,
-                )
+                try:
+                    response = self._openai_client.embeddings.create(
+                        model=self.model_name,
+                        input=batch,
+                    )
+                except Exception as exc:
+                    raise _format_openai_error(exc, "embedding") from exc
                 ordered = sorted(response.data, key=lambda item: item.index)
                 vectors.extend([_normalize_vector(item.embedding) for item in ordered])
             elif self.provider in {"sentence-transformers", "sentence_transformers", "local"}:
@@ -84,4 +114,3 @@ class EmbeddingClient:
 
     def embed_query(self, text: str) -> list[float]:
         return self.embed_texts([text])[0]
-

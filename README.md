@@ -134,6 +134,12 @@ The required documents live in `data/raw/`. At least one file is a PDF, and the 
 python3 ingest.py --rebuild
 ```
 
+Optional preflight check before indexing:
+
+```bash
+python3 check_setup.py
+```
+
 ### 7. Run the CLI
 
 ```bash

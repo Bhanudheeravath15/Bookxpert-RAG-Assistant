@@ -6,7 +6,7 @@ from typing import Any
 import requests
 
 from rag_assistant.config import NO_ANSWER_TEXT, settings
-from rag_assistant.embeddings import EmbeddingClient
+from rag_assistant.embeddings import EmbeddingClient, _format_openai_error
 from rag_assistant.models import AnswerResult, RetrievedChunk
 from rag_assistant.prompts import SYSTEM_PROMPT, USER_PROMPT_TEMPLATE
 from rag_assistant.store import VectorStore
@@ -94,11 +94,14 @@ class RAGPipeline:
         return "\n\n".join(snippets), citation_map
 
     def _generate_openai(self, prompt: str) -> str:
-        response = self._openai_client.responses.create(
-            model=settings.generation_model,
-            instructions=SYSTEM_PROMPT,
-            input=prompt,
-        )
+        try:
+            response = self._openai_client.responses.create(
+                model=settings.generation_model,
+                instructions=SYSTEM_PROMPT,
+                input=prompt,
+            )
+        except Exception as exc:
+            raise _format_openai_error(exc, "generation") from exc
         return response.output_text.strip()
 
     def _generate_ollama(self, prompt: str) -> str:
@@ -148,4 +151,3 @@ class RAGPipeline:
 
         sources = list(dict.fromkeys(hit.citation for hit in relevant_hits))
         return AnswerResult(answer=answer, sources=sources, retrieved_chunks=raw_hits)
-

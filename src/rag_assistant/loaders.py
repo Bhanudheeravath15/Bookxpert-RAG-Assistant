@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import math
 import re
 from collections import Counter
@@ -64,9 +65,13 @@ def _pdf_documents(file_path: Path) -> list[LoadedDocument]:
     documents: list[LoadedDocument] = []
 
     with fitz.open(file_path) as pdf:
+        logging.info("Loading PDF: %s (%s pages)", file_path.name, pdf.page_count)
         raw_pages = []
         for page in pdf:
-            lines = [_clean_line(line) for line in page.get_text("text", sort=True).splitlines()]
+            # `sort=True` is noticeably slower on larger PDFs and was causing
+            # local indexing to feel hung. Plain text extraction is much faster
+            # and still adequate for this assignment corpus.
+            lines = [_clean_line(line) for line in page.get_text("text").splitlines()]
             lines = [line for line in lines if line]
             raw_pages.append(lines)
 
@@ -98,6 +103,7 @@ def _pdf_documents(file_path: Path) -> list[LoadedDocument]:
 
 
 def _docx_documents(file_path: Path) -> list[LoadedDocument]:
+    logging.info("Loading DOCX: %s", file_path.name)
     doc = DocxDocument(file_path)
     documents: list[LoadedDocument] = []
     section_number = 0
@@ -148,6 +154,7 @@ def _docx_documents(file_path: Path) -> list[LoadedDocument]:
 
 
 def _txt_documents(file_path: Path) -> list[LoadedDocument]:
+    logging.info("Loading TXT: %s", file_path.name)
     content = file_path.read_text(encoding="utf-8", errors="ignore")
     blocks = [
         _normalize_text(block)
