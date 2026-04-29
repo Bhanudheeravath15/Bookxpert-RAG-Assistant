@@ -15,6 +15,7 @@ from rag_assistant.models import LoadedDocument
 _MULTISPACE_RE = re.compile(r"[ \t]+")
 _MULTIBLANK_RE = re.compile(r"\n{3,}")
 _PAGE_NUMBER_RE = re.compile(r"^(page\s+)?\d+$", re.IGNORECASE)
+_TXT_PIPE_RE = re.compile(r"\s*\|\s*")
 
 
 def _clean_line(line: str) -> str:
@@ -156,10 +157,23 @@ def _docx_documents(file_path: Path) -> list[LoadedDocument]:
 def _txt_documents(file_path: Path) -> list[LoadedDocument]:
     logging.info("Loading TXT: %s", file_path.name)
     content = file_path.read_text(encoding="utf-8", errors="ignore")
-    blocks = [
-        _normalize_text(block)
+    raw_blocks = [
+        _normalize_text(_TXT_PIPE_RE.sub(" ", block))
         for block in re.split(r"\n\s*\n+", content)
-        if _normalize_text(block)
+        if _normalize_text(_TXT_PIPE_RE.sub(" ", block))
+    ]
+
+    repeated_short_blocks = {
+        block
+        for block, count in Counter(raw_blocks).items()
+        if count >= 3 and len(block) <= 120
+    }
+
+    blocks = [
+        block
+        for block in raw_blocks
+        if block not in repeated_short_blocks
+        and not _PAGE_NUMBER_RE.fullmatch(block.lower())
     ]
 
     documents: list[LoadedDocument] = []

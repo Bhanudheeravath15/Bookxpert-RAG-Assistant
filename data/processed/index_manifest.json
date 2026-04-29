@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-04-29T06:14:47.263758+00:00",
+  "collection_name": "bookxpert_rag",
+  "embedding_provider": "onnx",
+  "embedding_model": "all-MiniLM-L6-v2",
+  "generation_provider": "groq",
+  "generation_model": "llama-3.1-8b-instant",
+  "chunk_size": 900,
+  "chunk_overlap": 150,
+  "top_k": 5,
+  "max_chroma_distance": 0.42,
+  "strict_grounding": true,
+  "embedding_batch_size": 64,
+  "chroma_write_batch_size": 128,
+  "documents_loaded": 243,
+  "chunks_indexed": 605,
+  "files": [
+    {
+      "source": "ai_index_2026_economy.pdf",
+      "sha256": "ddc0c184e38a787f8947fae6f6e8450e71a978b56b1f3c5bb4c8773f8f733a2f",
+      "byte_size": 5903887,
+      "page_or_section_units_loaded": 60,
+      "chunks_indexed": 136
+    },
+    {
+      "source": "ifac_digital_transformation_finance_professionals.txt",
+      "sha256": "7085fc37cc0ae58c39e6542f34f3d2a5c7adc70eb3e5d484fc1a0d3d18ef60af",
+      "byte_size": 17575,
+      "page_or_section_units_loaded": 48,
+      "chunks_indexed": 54
+    },
+    {
+      "source": "imf_genai_finance_risks.pdf",
+      "sha256": "7718c440650bfbfcb6837bd87d11fe6221b0fb8e143ad1255f174a1caaf91ae0",
+      "byte_size": 634533,
+      "page_or_section_units_loaded": 24,
+      "chunks_indexed": 69
+    },
+    {
+      "source": "nist_ai_rmf_1_0.pdf",
+      "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1",
+      "byte_size": 1946127,
+      "page_or_section_units_loaded": 48,
+      "chunks_indexed": 149
+    },
+    {
+      "source": "oecd_sme_digitalisation_2024.pdf",
+      "sha256": "db1b3504fbf29285219ad069f4001314770290bd59173332fe6b7cbe0b83f6d9",
+      "byte_size": 3002024,
+      "page_or_section_units_loaded": 63,
+      "chunks_indexed": 197
+    }
+  ]
+}

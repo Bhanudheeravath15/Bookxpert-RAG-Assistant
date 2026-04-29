@@ -65,3 +65,28 @@ def test_txt_and_docx_loaders_create_sections(tmp_path: Path) -> None:
     assert docx_docs[0].metadata["section_title"] == "Overview"
     assert docx_docs[1].metadata["section_title"] == "Controls"
 
+
+def test_txt_loader_drops_repeated_short_headers_and_page_numbers(tmp_path: Path) -> None:
+    txt_path = tmp_path / "sample.txt"
+    txt_path.write_text(
+        "\n\n".join(
+            [
+                "REPEATED HEADER",
+                "Useful content about controls and governance.",
+                "1",
+                "REPEATED HEADER",
+                "More useful content about finance transformation.",
+                "2",
+                "REPEATED HEADER",
+                "Closing content about digital skills.",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    documents = load_documents(tmp_path)
+    txt_docs = [doc for doc in documents if doc.metadata["file_type"] == "txt"]
+
+    assert len(txt_docs) == 3
+    assert all(doc.text != "REPEATED HEADER" for doc in txt_docs)
+    assert all(doc.text not in {"1", "2"} for doc in txt_docs)
